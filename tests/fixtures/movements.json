@@ -1,0 +1,106 @@
+{
+  "return": [
+    {
+      "dataOperazione": "20/10/2026 00:13:51",
+      "codOperazione": "03",
+      "descOperazione": "Ordine di BUONI/VOUCHER su CLOUD",
+      "valBuono": "8",
+      "numBuoni": "22",
+      "cardCdSid": "CARD-CLOUD",
+      "elencoDettagli": [
+        {
+          "eserCd": "E1",
+          "insegna": "FAKE",
+          "dataScadenza": "12/2027",
+          "numBuoni": "22",
+          "valBuono": "8"
+        }
+      ]
+    },
+    {
+      "dataOperazione": "03/11/2026 00:10:00",
+      "codOperazione": "01",
+      "descOperazione": "Ordine di BUONI/VOUCHER su CARD",
+      "valBuono": "8",
+      "numBuoni": "1",
+      "cardCdSid": "CARD-TESS",
+      "elencoDettagli": [
+        {
+          "eserCd": "E1",
+          "insegna": "FAKE",
+          "dataScadenza": "12/2027",
+          "numBuoni": "1",
+          "valBuono": "8"
+        }
+      ]
+    },
+    {
+      "dataOperazione": "07/11/2026 15:21:50",
+      "codOperazione": "04",
+      "descOperazione": "Utilizzo BUONI/VOUCHER presso FAKE SHOP",
+      "valBuono": "8",
+      "numBuoni": "1",
+      "cardCdSid": "CARD-CLOUD",
+      "elencoDettagli": [
+        {
+          "eserCd": "E2",
+          "insegna": "FAKE SHOP",
+          "dataScadenza": "12/2027",
+          "numBuoni": "1",
+          "valBuono": "8"
+        }
+      ]
+    },
+    {
+      "dataOperazione": "07/11/2026 15:21:50",
+      "codOperazione": "04",
+      "descOperazione": "Utilizzo BUONI/VOUCHER presso FAKE SHOP",
+      "valBuono": "8",
+      "numBuoni": "1",
+      "cardCdSid": "CARD-CLOUD",
+      "elencoDettagli": [
+        {
+          "eserCd": "E2",
+          "insegna": "FAKE SHOP",
+          "dataScadenza": "12/2027",
+          "numBuoni": "1",
+          "valBuono": "8"
+        }
+      ]
+    },
+    {
+      "dataOperazione": "07/11/2026 15:21:50",
+      "codOperazione": "04",
+      "descOperazione": "Utilizzo BUONI/VOUCHER presso FAKE SHOP",
+      "valBuono": "3",
+      "numBuoni": "1",
+      "cardCdSid": "CARD-CLOUD",
+      "elencoDettagli": [
+        {
+          "eserCd": "E2",
+          "insegna": "FAKE SHOP",
+          "dataScadenza": "12/2027",
+          "numBuoni": "1",
+          "valBuono": "3"
+        }
+      ]
+    },
+    {
+      "dataOperazione": "08/11/2026 09:00:00",
+      "codOperazione": "02",
+      "descOperazione": "Trasferimento",
+      "valBuono": "8",
+      "numBuoni": "1",
+      "cardCdSid": "CARD-CLOUD",
+      "elencoDettagli": [
+        {
+          "eserCd": "E1",
+          "insegna": "FAKE",
+          "dataScadenza": "12/2027",
+          "numBuoni": "1",
+          "valBuono": "8"
+        }
+      ]
+    }
+  ]
+}

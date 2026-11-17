@@ -1,0 +1,18 @@
+{
+  "saldoTotale": "40,00",
+  "saldoEffettivo": "40,00",
+  "saldoInAttesa": "0",
+  "dettagliSaldoTotale": [
+    {
+      "valore": "8,00",
+      "quantita": "5"
+    }
+  ],
+  "dettagliSaldoEffettivo": [
+    {
+      "valore": "8,00",
+      "quantita": "5"
+    }
+  ],
+  "dettagliSaldoInAttesa": null
+}

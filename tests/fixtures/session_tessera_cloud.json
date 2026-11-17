@@ -1,0 +1,51 @@
+{
+  "prodotti": [
+    {
+      "type": "LOYA",
+      "circuito": {
+        "codice": "LOYA1"
+      },
+      "sessionDataBenaProd": {}
+    },
+    {
+      "type": "SMART",
+      "circuito": {
+        "codice": "CIRC1"
+      },
+      "sessionDataBenaProd": {
+        "smartCards": [
+          {
+            "cardCdSid": "CARD-TESS",
+            "dataFineValidita": "31/12/2099",
+            "tipoCarta": "1",
+            "descTipoCarta": "TESSERA",
+            "statCardTp": "0"
+          },
+          {
+            "cardCdSid": "CARD-CLOUD",
+            "dataFineValidita": "31/12/2099",
+            "tipoCarta": "3",
+            "descTipoCarta": "CLOUD",
+            "statCardTp": "0"
+          }
+        ],
+        "beneficiario": {
+          "authUsername": "fake-user",
+          "dipeCd": "FAKE001",
+          "idBeneficiario": "12345",
+          "nome": "Test",
+          "cognome": "User",
+          "email": "test@example.invalid"
+        }
+      },
+      "ultimaTransazione": {
+        "valoreBuono": 8,
+        "dataPrestazione": "07/11/2026",
+        "oraPrestazione": "15:21:50",
+        "insegna": "FAKE SHOP"
+      },
+      "saldoTotaleCarte": null
+    }
+  ],
+  "anagrafica": {}
+}

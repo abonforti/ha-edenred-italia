@@ -1,0 +1,12 @@
+{
+  "domain": "edenred_it",
+  "name": "Edenred Italia",
+  "codeowners": ["@abonforti"],
+  "config_flow": true,
+  "documentation": "https://github.com/abonforti/ha-edenred-italia",
+  "integration_type": "service",
+  "iot_class": "cloud_polling",
+  "issue_tracker": "https://github.com/abonforti/ha-edenred-italia/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}
