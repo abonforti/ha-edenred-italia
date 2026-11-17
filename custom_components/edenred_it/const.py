@@ -32,5 +32,8 @@ REDEMPTION_PREFIX = "Utilizzo BUONI/VOUCHER presso "
 # Run in the browser console on the portal: copies the refresh token and removes
 # it from the page, so the open portal does not rotate it.
 TOKEN_SNIPPET = (
-    "copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')"
+    "(() => { const r = localStorage.refreshToken; "
+    "if (!r) return 'No token: reload the portal page while signed in'; "
+    "copy(JSON.parse(r).data); localStorage.removeItem('refreshToken'); "
+    "return 'Token copied'; })()"
 )

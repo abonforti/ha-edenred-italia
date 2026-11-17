@@ -57,8 +57,11 @@ class EdenredConfigFlow(ConfigFlow, domain=DOMAIN):
                     self.hass, user_input[CONF_REFRESH_TOKEN].strip()
                 )
             except EdenredAuthError:
+                _LOGGER.warning("Token rejected by Edenred")
                 errors["base"] = "invalid_auth"
-            except EdenredError:
+            except EdenredError as err:
+                # Error texts carry only HTTP status codes and URL paths.
+                _LOGGER.warning("Validation failed: %s", err)
                 errors["base"] = "cannot_connect"
             except Exception:
                 _LOGGER.exception("Unexpected error during validation")

@@ -15,11 +15,13 @@ from dataclasses import dataclass, field
 from datetime import date, datetime
 from decimal import Decimal, InvalidOperation
 from typing import Any
+from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
 import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_create_clientsession
+from yarl import URL
 
 from .const import (
     ACCEPT_LANGUAGE,
@@ -44,6 +46,8 @@ ROME = ZoneInfo("Europe/Rome")
 # Seconds to wait between attempts when the session object is still empty
 # right after the SSO handoff (4 attempts in total).
 SESSION_RETRY_DELAYS: tuple[float, ...] = (2, 4, 6)
+
+MAX_REDIRECTS = 10
 
 _AUTH_TOKEN_RE = re.compile(r"""Liferay\.authToken\s*=\s*['"]([^'"]+)""")
 
@@ -128,11 +132,14 @@ class Movement:
 
 
 def new_session(hass: HomeAssistant) -> aiohttp.ClientSession:
-    """Create a session with its own cookie jar; call detach() when done."""
+    """Create a session without cookie jar; call detach() when done."""
     return async_create_clientsession(
         hass,
         auto_cleanup=False,
-        cookie_jar=aiohttp.CookieJar(),
+        # The portal sends malformed Set-Cookie headers ("HttpOnly;HttpOnly;Secure") and
+        # redirects through plain http: aiohttp's jar loses the session. Cookies are
+        # handled by EdenredClient instead.
+        cookie_jar=aiohttp.DummyCookieJar(),
         timeout=aiohttp.ClientTimeout(total=REQUEST_TIMEOUT),
     )
 
@@ -183,6 +190,19 @@ class EdenredClient:
         self._refresh_token = refresh_token
         self._access_token = ""
         self._p_auth: str | None = None
+        self._cookies: dict[str, str] = {}
+
+    def _portal_headers(self, extra: dict[str, str] | None = None) -> dict[str, str]:
+        headers = {**self._headers, **(extra or {})}
+        if self._cookies:
+            headers["Cookie"] = "; ".join(f"{k}={v}" for k, v in self._cookies.items())
+        return headers
+
+    def _store_cookies(self, resp: aiohttp.ClientResponse) -> None:
+        for raw in resp.headers.getall("Set-Cookie", []):
+            name, _, value = raw.split(";", 1)[0].partition("=")
+            if name.strip():
+                self._cookies[name.strip()] = value.strip()
 
     @property
     def _headers(self) -> dict[str, str]:
@@ -201,6 +221,7 @@ class EdenredClient:
                 headers=self._headers,
             ) as resp:
                 status = resp.status
+                _LOGGER.debug("Token refresh: HTTP %s", status)
                 if status == 400:
                     _LOGGER.debug("Token refresh rejected (HTTP 400)")
                     raise EdenredAuthError("Refresh token rejected")
@@ -208,7 +229,7 @@ class EdenredClient:
                     raise EdenredError(f"Token refresh failed (HTTP {status})")
                 payload = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise EdenredError("Token refresh failed") from err
+            raise EdenredError(f"Token refresh failed ({type(err).__name__})") from err
         try:
             self._access_token = payload["access_token"]
             self._refresh_token = payload["refresh_token"]
@@ -218,26 +239,38 @@ class EdenredClient:
 
     async def open_portal(self) -> None:
         """Hand the access token over to the portal and read its CSRF token."""
+        query = urlencode(
+            {"redirectPage": f"{PORTAL_PAGE}?language=it-IT", "accessToken": self._access_token}
+        )
+        url = URL(f"{PORTAL_URL}/nup/sso?{query}", encoded=True)
         try:
-            async with self._session.get(
-                f"{PORTAL_URL}/nup/sso",
-                params={
-                    "redirectPage": f"{PORTAL_PAGE}?language=it-IT",
-                    "accessToken": self._access_token,
-                },
-                headers=self._headers,
-                allow_redirects=True,
-            ) as resp:
-                status = resp.status
-                final_path = resp.url.path
-                html = await resp.text()
+            for _ in range(MAX_REDIRECTS):
+                async with self._session.get(
+                    url, headers=self._portal_headers(), allow_redirects=False
+                ) as resp:
+                    self._store_cookies(resp)
+                    status = resp.status
+                    if status in (301, 302, 303, 307, 308) and "Location" in resp.headers:
+                        url = resp.url.join(URL(resp.headers["Location"], encoded=True))
+                        if url.scheme == "http":
+                            url = url.with_scheme("https")
+                        continue
+                    final_path = resp.url.path
+                    html = await resp.text()
+                    break
+            else:
+                raise EdenredError("Portal handoff failed (too many redirects)")
         except (aiohttp.ClientError, TimeoutError) as err:
-            raise EdenredError("Portal handoff failed") from err
+            raise EdenredError(f"Portal handoff failed ({type(err).__name__})") from err
+        _LOGGER.debug("Portal handoff: HTTP %s, landed on %s", status, final_path)
         if status != 200:
-            raise EdenredError(f"Portal handoff failed (HTTP {status})")
+            raise EdenredError(f"Portal handoff failed (HTTP {status}, landed on {final_path})")
         match = _AUTH_TOKEN_RE.search(html)
         if PORTAL_PAGE not in final_path or not match:
-            raise EdenredError("Portal changed or blocked")
+            raise EdenredError(
+                f"Portal changed or blocked (landed on {final_path}, "
+                f"auth token {'found' if match else 'missing'})"
+            )
         self._p_auth = match.group(1)
 
     async def _invoke(self, method: str, args: dict[str, Any]) -> Any:
@@ -248,14 +281,16 @@ class EdenredClient:
             async with self._session.post(
                 JSONWS_URL,
                 data={"cmd": json.dumps(cmd), "p_auth": self._p_auth},
-                headers={**self._headers, "X-Requested-With": "XMLHttpRequest"},
+                headers=self._portal_headers({"X-Requested-With": "XMLHttpRequest"}),
             ) as resp:
+                self._store_cookies(resp)
                 status = resp.status
+                _LOGGER.debug("%s: HTTP %s", method, status)
                 if status != 200:
                     raise EdenredError(f"{method} failed (HTTP {status})")
                 payload = await resp.json(content_type=None)
         except (aiohttp.ClientError, TimeoutError, ValueError) as err:
-            raise EdenredError(f"{method} failed") from err
+            raise EdenredError(f"{method} failed ({type(err).__name__})") from err
         if isinstance(payload, str):
             try:
                 payload = json.loads(payload)

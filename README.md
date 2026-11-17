@@ -33,7 +33,7 @@ log in by itself. It uses the refresh token of your browser session instead:
 2. Open the developer console (F12, Console tab), paste and run:
 
    ```js
-   copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')
+   (() => { const r = localStorage.refreshToken; if (!r) return 'No token: reload the portal page while signed in'; copy(JSON.parse(r).data); localStorage.removeItem('refreshToken'); return 'Token copied'; })()
    ```
 
    Chrome blocks pasting in the console the first time: type `allow pasting`, press Enter,
