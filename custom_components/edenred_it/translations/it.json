@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Edenred Italia",
-        "description": "Il login del portale Edenred usa un reCAPTCHA e un codice SMS, quindi l'integrazione non può accedere da sola. Accedi a https://beneficiari.edenred.it da un browser desktop, apri la console sviluppatore (F12, scheda Console), incolla ed esegui `copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')`, poi chiudi la scheda del portale senza fare logout e incolla qui il token copiato.",
+        "description": "Il login del portale Edenred usa un reCAPTCHA e un codice SMS, quindi l'integrazione non può accedere da sola. Accedi a {portal_url} da un browser desktop, apri la console sviluppatore (F12, scheda Console), incolla ed esegui `{snippet}`, poi chiudi la scheda del portale senza fare logout e incolla qui il token copiato.",
         "data": {
           "refresh_token": "Refresh token"
         }
       },
       "reauth_confirm": {
         "title": "Riautentica Edenred Italia",
-        "description": "Il token salvato non è più valido. Accedi a https://beneficiari.edenred.it da un browser desktop, apri la console sviluppatore (F12, scheda Console), incolla ed esegui `copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')`, poi chiudi la scheda del portale senza fare logout e incolla qui il token copiato.",
+        "description": "Il token salvato non è più valido. Accedi a {portal_url} da un browser desktop, apri la console sviluppatore (F12, scheda Console), incolla ed esegui `{snippet}`, poi chiudi la scheda del portale senza fare logout e incolla qui il token copiato.",
         "data": {
           "refresh_token": "Refresh token"
         }

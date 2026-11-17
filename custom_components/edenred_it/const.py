@@ -28,3 +28,9 @@ REDEMPTION_CODES = frozenset({"04"})
 MOVEMENT_TYPES = "01|03|02|04|20|21|22|23|24"
 MOVEMENTS_LOOKBACK_DAYS = 45
 REDEMPTION_PREFIX = "Utilizzo BUONI/VOUCHER presso "
+
+# Run in the browser console on the portal: copies the refresh token and removes
+# it from the page, so the open portal does not rotate it.
+TOKEN_SNIPPET = (
+    "copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')"
+)

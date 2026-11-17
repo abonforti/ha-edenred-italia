@@ -16,7 +16,7 @@ from homeassistant.helpers.selector import (
 )
 
 from .api import EdenredAuthError, EdenredClient, EdenredError, new_session
-from .const import CONF_REFRESH_TOKEN, DOMAIN
+from .const import CONF_REFRESH_TOKEN, DOMAIN, PORTAL_URL, TOKEN_SNIPPET
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -76,7 +76,12 @@ class EdenredConfigFlow(ConfigFlow, domain=DOMAIN):
                     title="Edenred Ticket Restaurant",
                     data={CONF_REFRESH_TOKEN: new_token},
                 )
-        return self.async_show_form(step_id=step_id, data_schema=STEP_SCHEMA, errors=errors)
+        return self.async_show_form(
+            step_id=step_id,
+            data_schema=STEP_SCHEMA,
+            errors=errors,
+            description_placeholders={"portal_url": PORTAL_URL, "snippet": TOKEN_SNIPPET},
+        )
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         """Handle the initial step."""

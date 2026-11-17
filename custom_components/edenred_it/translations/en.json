@@ -3,14 +3,14 @@
     "step": {
       "user": {
         "title": "Edenred Italia",
-        "description": "The login of the Edenred portal uses a reCAPTCHA and an SMS code, so the integration cannot sign in by itself. Sign in at https://beneficiari.edenred.it in a desktop browser, open the developer console (F12, Console tab), paste and run `copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')`, then close the portal tab without logging out and paste the copied token here.",
+        "description": "The login of the Edenred portal uses a reCAPTCHA and an SMS code, so the integration cannot sign in by itself. Sign in at {portal_url} in a desktop browser, open the developer console (F12, Console tab), paste and run `{snippet}`, then close the portal tab without logging out and paste the copied token here.",
         "data": {
           "refresh_token": "Refresh token"
         }
       },
       "reauth_confirm": {
         "title": "Re-authenticate Edenred Italia",
-        "description": "The stored token is no longer valid. Sign in at https://beneficiari.edenred.it in a desktop browser, open the developer console (F12, Console tab), paste and run `copy(JSON.parse(localStorage.refreshToken).data); localStorage.removeItem('refreshToken')`, then close the portal tab without logging out and paste the copied token here.",
+        "description": "The stored token is no longer valid. Sign in at {portal_url} in a desktop browser, open the developer console (F12, Console tab), paste and run `{snippet}`, then close the portal tab without logging out and paste the copied token here.",
         "data": {
           "refresh_token": "Refresh token"
         }
