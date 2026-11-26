@@ -255,6 +255,14 @@ class EdenredClient:
                         if url.scheme == "http":
                             url = url.with_scheme("https")
                         continue
+                    ctype = resp.headers.get("Content-Type") or ""
+                    if status == 200 and ctype.startswith("application/json"):
+                        # Since 2026-11 the SSO handoff answers with
+                        # {"redirectPage": "/group/..."} instead of a 302.
+                        page = await _redirect_page(resp)
+                        if page is not None:
+                            url = URL(PORTAL_URL).join(URL(page, encoded=True))
+                            continue
                     final_path = resp.url.path
                     html = await resp.text()
                     break
@@ -362,6 +370,18 @@ class EdenredClient:
         return parse_movements(payload["return"])
 
 
+async def _redirect_page(resp: aiohttp.ClientResponse) -> str | None:
+    """Return the portal-relative redirectPage of a JSON handoff answer, if any."""
+    try:
+        payload = await resp.json(content_type=None)
+    except ValueError:
+        return None
+    page = payload.get("redirectPage") if isinstance(payload, dict) else None
+    if not isinstance(page, str) or not page.startswith("/") or page.startswith("//"):
+        return None
+    return page
+
+
 def _parse_account(payload: Any) -> Account | None:
     """Extract the SMART product; None if it is not there (yet)."""
     if not isinstance(payload, dict):
@@ -394,6 +414,24 @@ def _parse_account(payload: Any) -> Account | None:
     return None
 
 
+def _amount(payload: dict[str, Any], key: str) -> Decimal:
+    """Euro amount of a saldo* field.
+
+    The saldo* fields hold the number of vouchers, not euros: the amount is
+    the sum of value x quantity of the matching dettagli* list (null at zero).
+    """
+    details = payload.get(f"dettagli{key[0].upper()}{key[1:]}")
+    if not details:
+        return parse_decimal(payload.get(key, 0))
+    return sum(
+        (
+            parse_decimal(item.get("valore", 0)) * parse_decimal(item.get("quantita", 0))
+            for item in details
+        ),
+        Decimal(0),
+    )
+
+
 def _parse_balance(payload: Any) -> CardBalance:
     if not isinstance(payload, dict) or "saldoTotale" not in payload:
         raise EdenredError("Unexpected balance response")
@@ -405,9 +443,9 @@ def _parse_balance(payload: Any) -> CardBalance:
         if value is None and item.get("valore") is not None:
             value = parse_decimal(item["valore"])
     return CardBalance(
-        total=parse_decimal(payload["saldoTotale"]),
-        effective=parse_decimal(payload.get("saldoEffettivo", 0)),
-        pending=parse_decimal(payload.get("saldoInAttesa", 0)),
+        total=_amount(payload, "saldoTotale"),
+        effective=_amount(payload, "saldoEffettivo"),
+        pending=_amount(payload, "saldoInAttesa"),
         vouchers=vouchers,
         voucher_value=value,
     )

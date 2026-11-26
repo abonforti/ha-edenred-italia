@@ -82,3 +82,37 @@ async def test_open_portal_keeps_session_across_http_redirect(hass, aioclient_mo
     assert URL(str(url)).path == "/group/portale-beneficiari"
     assert "JSESSIONID=abc" in headers["Cookie"]
     assert client._p_auth == "fake-p-auth"
+
+
+async def test_open_portal_follows_json_redirect_page(hass, aioclient_mock):
+    """Since 2026-11 the handoff answers 200 with a JSON redirectPage instead of a 302."""
+    from yarl import URL
+
+    from custom_components.edenred_it.api import EdenredClient, new_session
+    from custom_components.edenred_it.const import PORTAL_URL
+
+    from .conftest import HTML
+
+    aioclient_mock.get(
+        f"{PORTAL_URL}/nup/sso",
+        json={"redirectPage": "/group/portale-beneficiari?language=it-IT"},
+        headers={
+            "Content-Type": "application/json;charset=UTF-8",
+            "Set-Cookie": "JSESSIONID=abc; Path=/; HttpOnly;HttpOnly;Secure",
+        },
+    )
+    aioclient_mock.get(f"{PORTAL_URL}/group/portale-beneficiari", text=HTML)
+
+    session = new_session(hass)
+    try:
+        client = EdenredClient(session, "token")
+        client._access_token = "access"
+        await client.open_portal()
+    finally:
+        session.detach()
+
+    _method, url, _, headers = aioclient_mock.mock_calls[-1]
+    assert URL(str(url)).path == "/group/portale-beneficiari"
+    assert URL(str(url)).query["language"] == "it-IT"
+    assert "JSESSIONID=abc" in headers["Cookie"]
+    assert client._p_auth == "fake-p-auth"
