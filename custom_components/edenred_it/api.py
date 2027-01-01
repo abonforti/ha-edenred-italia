@@ -254,6 +254,7 @@ class EdenredClient:
                         url = resp.url.join(URL(resp.headers["Location"], encoded=True))
                         if url.scheme == "http":
                             url = url.with_scheme("https")
+                        _check_same_site(url)
                         continue
                     ctype = resp.headers.get("Content-Type") or ""
                     if status == 200 and ctype.startswith("application/json"):
@@ -368,6 +369,15 @@ class EdenredClient:
         if not isinstance(payload, dict) or not isinstance(payload.get("return"), list):
             raise EdenredError("Unexpected movements response")
         return parse_movements(payload["return"])
+
+
+def _check_same_site(url: URL) -> None:
+    """Refuse to leave the portal: the redirect carries the access token in its query."""
+    if url.origin() == URL(PORTAL_URL).origin():
+        return
+    if "maintenance" in (url.host or ""):
+        raise EdenredError("Edenred portal under maintenance")
+    raise EdenredError(f"Portal handoff failed (redirected to {url.host})")
 
 
 async def _redirect_page(resp: aiohttp.ClientResponse) -> str | None:

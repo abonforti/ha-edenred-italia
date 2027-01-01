@@ -116,3 +116,34 @@ async def test_open_portal_follows_json_redirect_page(hass, aioclient_mock):
     assert URL(str(url)).query["language"] == "it-IT"
     assert "JSESSIONID=abc" in headers["Cookie"]
     assert client._p_auth == "fake-p-auth"
+
+
+@pytest.mark.parametrize(
+    ("target", "message"),
+    [
+        ("https://maintenance-page.edenred.com", "under maintenance"),
+        ("https://example.com", "redirected to example.com"),
+    ],
+)
+async def test_open_portal_does_not_leave_the_portal(hass, aioclient_mock, target, message):
+    """A redirect to another site is not followed: it carries the access token."""
+    from yarl import URL
+
+    from custom_components.edenred_it.api import EdenredClient, new_session
+    from custom_components.edenred_it.const import PORTAL_URL
+
+    aioclient_mock.get(
+        f"{PORTAL_URL}/nup/sso", status=307, headers={"Location": f"{target}/nup/sso?accessToken=x"}
+    )
+    aioclient_mock.get(f"{target}/nup/sso", text="")
+
+    session = new_session(hass)
+    try:
+        client = EdenredClient(session, "token")
+        client._access_token = "access"
+        with pytest.raises(EdenredError, match=message) as err:
+            await client.open_portal()
+    finally:
+        session.detach()
+    assert "accessToken" not in str(err.value)
+    assert [call[1].host for call in aioclient_mock.mock_calls] == [URL(PORTAL_URL).host]
